@@ -12,6 +12,7 @@ class Client:
     WAITING_TO_ASK = 1
     ASKED = 2
     GOT_WORK = 3
+    IDLE = 4
 
 
     def __init__(self, address: str, port: int, name: str):
@@ -20,6 +21,7 @@ class Client:
         self.target_hash: str = None
         self.job_id: str = None
         self.logged_in: bool = False
+        self.disconnect: bool = False
         self.stage: int = Client.LOGGING_IN
         print(f"Spinning up a client to {address}, {port}")
         self.num_of_proc = os.cpu_count()
@@ -28,10 +30,12 @@ class Client:
         self.working_thread = threading.Thread(target=self.workloop)
         self.working_thread.start()
         while True:
+            if self.disconnect: return
             self.handle_message()
 
     def workloop(self):
         while True:
+            if self.disconnect: return
             if self.stage == self.LOGGING_IN:
                 continue
             if self.stage == self.WAITING_TO_ASK:
@@ -42,15 +46,17 @@ class Client:
             if self.stage == Client.GOT_WORK:
                 i = MD5Searcher().find_hash(self.target_hash, self.num_of_proc, self.start, self.end)
                 if i != -1: # found
-                    print(i)
+                    self.protocol.send_found(i, self.job_id, md5(str(i).encode("utf-8")).hexdigest())
+                    self.stage = self.IDLE
                 else:
                     self.stage = Client.WAITING_TO_ASK
-                    ...
+                    self.protocol.send_done(self.end, self.job_id)
 
 
 
 
     def handle_message(self):
+        if self.disconnect: return
         msg = self.protocol.recv_message()
         print(msg)
         if msg["type"] == Protocol.WELCOME:
@@ -64,6 +70,10 @@ class Client:
             self.end = msg["end"]
             self.job_id = msg["job_id"]
             self.stage = Client.GOT_WORK
+
+        if msg["type"] == Protocol.STOP:
+            self.protocol.close()
+            self.disconnect = True
 
 
 

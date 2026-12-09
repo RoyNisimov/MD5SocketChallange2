@@ -6,6 +6,10 @@ class Protocol:
     HELLO = "HELLO"
     WELCOME = "WELCOME"
     WORK = "WORK"
+    DONE = "DONE"
+    FOUND = "FOUND"
+    STOP = "STOP"
+    NO_MORE_WORK = "NO_MORE_WORK"
 
 
     def __init__(self):
@@ -50,6 +54,31 @@ class Protocol:
         }
         self.send_message_dict(d)
 
+    def send_done(self, checked: int, job_id: str):
+        d = {"version": self.version,
+             "type": Protocol.DONE,
+             "job_id": job_id,
+             "checked": checked
+        }
+        self.send_message_dict(d)
+
+    def send_found(self, number: int, job_id: str, calculated_hash: str):
+        d = {"version": self.version,
+             "type": Protocol.FOUND,
+             "job_id": job_id,
+             "number": number,
+             "calculated_hash": calculated_hash
+             }
+        self.send_message_dict(d)
+
+    def send_stop(self, num: int):
+        d = {
+            "version": self.version,
+            "type": Protocol.STOP,
+            "number": num
+        }
+        self.send_message_dict(d)
+
     def send_welcome(self, server_name: str, algorithm: str, target_hash: str):
         d = {
             "version": self.version,
@@ -60,9 +89,18 @@ class Protocol:
         }
         self.send_message_dict(d)
 
+    def send_no_more_work(self):
+        d = {
+            "version": self.version,
+            "type": Protocol.NO_MORE_WORK,
+        }
+
     def send_message(self, message: bytes):
         assert self.soc is not None
-        self.soc.sendall(message+b"\n")
+        try:
+            self.soc.sendall(message+b"\n")
+        except Exception as e:
+            print(e)
 
     def send_message_dict(self, d):
         str_json = json.dumps(d)
@@ -79,3 +117,9 @@ class Protocol:
         djson = json.loads(msg.decode())
         if djson["version"] != self.version: return {"type" : "WRONG_VERSION"}
         return djson
+
+    def close(self):
+        try:
+            self.soc.close()
+        except Exception as e:
+            print(e)
