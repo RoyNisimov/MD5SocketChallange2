@@ -1,0 +1,11 @@
+{
+  "host": "0.0.0.0",
+  "port": 50505,
+  "admin_port": 8080,
+  "db_path": "md5_server.db",
+  "target_hash": "6797b015231191ea9da108912165cdf0",
+  "search_start": 1000000000,
+  "search_end": 9999999999,
+  "chunk_size": 100000000,
+  "lease_seconds": 120
+}

@@ -13,7 +13,7 @@ class Protocol:
 
 
     def __init__(self):
-        self.version = 1
+        self.version = 2
         self.soc: socket.socket = None
         self.buffer = b""
 
