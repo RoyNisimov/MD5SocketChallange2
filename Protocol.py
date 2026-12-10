@@ -10,12 +10,20 @@ class Protocol:
     FOUND = "FOUND"
     STOP = "STOP"
     NO_MORE_WORK = "NO_MORE_WORK"
-
+    REGISTER = "REGISTER"
+    LOGIN = "LOGIN"
+    ERROR_VERSION = "UNSUPPORTED_VERSION"
+    ERROR_REGISTRATION = "ERROR_REGISTRATION"
+    ERROR_BAD_LOGIN = "BAD_LOGIN"
+    ERROR = "ERROR"
 
     def __init__(self):
         self.version = 2
         self.soc: socket.socket = None
         self.buffer = b""
+        self.logged_in = False
+        self.user_id = ""
+        self.is_admin = False
 
     def set_socket(self, soc: socket.socket):
         self.soc = soc
@@ -71,6 +79,34 @@ class Protocol:
              }
         self.send_message_dict(d)
 
+    def send_error(self, code: str, msg: str):
+        d = {
+            "version": self.version,
+            "type": Protocol.ERROR,
+            "code": code,
+            "message": msg
+
+        }
+        self.send_message_dict(d)
+
+    def send_register(self, username: str, passwd: str):
+        d = {
+            "version": self.version,
+            "type": Protocol.REGISTER,
+            "username": username,
+            "password": passwd
+        }
+        self.send_message_dict(d)
+
+    def send_login(self, username: str, passwd: str):
+        d = {
+            "version": self.version,
+            "type": Protocol.LOGIN,
+            "username": username,
+            "password": passwd
+        }
+        self.send_message_dict(d)
+
     def send_stop(self, num: int):
         d = {
             "version": self.version,
@@ -115,7 +151,6 @@ class Protocol:
         msg = splitted_buffer[0]
         self.buffer = b"\n".join(splitted_buffer[1:])
         djson = json.loads(msg.decode())
-        if djson["version"] != self.version: return {"type" : "WRONG_VERSION"}
         return djson
 
     def close(self):

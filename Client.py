@@ -13,7 +13,7 @@ class Client:
     ASKED = 2
     GOT_WORK = 3
     IDLE = 4
-
+    REGISTERING_OR_LOGGING_IN = 5
 
     def __init__(self, address: str, port: int, name: str):
         self.start: int = None
@@ -51,9 +51,19 @@ class Client:
                 else:
                     self.stage = Client.WAITING_TO_ASK
                     self.protocol.send_done(self.end, self.job_id)
-
-
-
+            if self.stage == Client.REGISTERING_OR_LOGGING_IN:
+                while True:
+                    registering_or_logging_in = input("Register [1]\nLogging in [2]\n")
+                    if registering_or_logging_in == "1":
+                        user_name = input("Username: ")
+                        password = input("Password: ")
+                        self.protocol.send_register(user_name, password)
+                    if registering_or_logging_in == "2":
+                        user_name = input("Username: ")
+                        password = input("Password: ")
+                        self.protocol.send_login(user_name, password)
+                        self.stage = Client.WAITING_TO_ASK
+                        break
 
     def handle_message(self):
         if self.disconnect: return
@@ -62,7 +72,7 @@ class Client:
         if msg["type"] == Protocol.WELCOME:
             self.target_hash = msg["target_hash"]
             self.logged_in = True
-            self.stage = Client.WAITING_TO_ASK
+            self.stage = Client.REGISTERING_OR_LOGGING_IN
 
         if msg["type"] == Protocol.WORK:
             self.target_hash = msg["target_hash"]
@@ -74,6 +84,8 @@ class Client:
         if msg["type"] == Protocol.STOP:
             self.protocol.close()
             self.disconnect = True
+        if msg["type"] == Protocol.ERROR:
+            print(f"An error {msg['code']} occurred with message {msg['message']}")
 
 
 
