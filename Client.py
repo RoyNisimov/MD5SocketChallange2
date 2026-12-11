@@ -1,4 +1,4 @@
-import socket
+import tkinter as tk
 import threading
 from Protocol import Protocol
 from md5searcher import MD5Searcher
@@ -52,20 +52,83 @@ class Client:
                     self.stage = Client.WAITING_TO_ASK
                     self.protocol.send_done(self.end, self.job_id)
             if self.stage == Client.REGISTERING_OR_LOGGING_IN:
-                while True:
-                    registering_or_logging_in = input("Register [1]\nLogging in [2]\n")
-                    if registering_or_logging_in == "1":
-                        user_name = input("Username: ")
-                        password = input("Password: ")
-                        self.protocol.send_register(user_name, password)
-                        self.stage = Client.IDLE
-                        break
-                    if registering_or_logging_in == "2":
-                        user_name = input("Username: ")
-                        password = input("Password: ")
-                        self.protocol.send_login(user_name, password)
-                        self.stage = Client.IDLE
-                        break
+
+                r = self.open_tk_window()
+                # 0 = Sign in
+                # 1 = Register
+                if r[2] == 1:
+                    self.protocol.send_register(r[0], r[1])
+                    self.stage = Client.IDLE
+                elif r[2] == 0:
+                    self.protocol.send_login(r[0], r[1])
+                    self.stage = Client.IDLE
+
+
+    def open_tk_window(self) -> tuple[str, str, int] | None:
+        root = tk.Tk()
+        root.title("Submission form")
+        root.geometry("400x250")  # width x height in pixels
+
+        mode = tk.StringVar(value="signin")
+        result: tuple[str, str, int] | None = None
+
+        def close_with(value: tuple[str, str, int] | None) -> None:
+            nonlocal result
+            result = value
+            root.destroy()
+            root.quit()
+
+        def update_mode(*_args: object) -> None:
+            is_register = mode.get() == "register"
+            root.title("Register" if is_register else "Sign In")
+            submit_btn.config(text="Register" if is_register else "Sign In")
+            signin_btn.config(relief="raised" if is_register else "sunken")
+            register_btn.config(relief="sunken" if is_register else "raised")
+            error_label.config(text="")
+
+        def on_submit(_event: tk.Event | None = None) -> None:
+            username = username_entry.get().strip()
+            password = password_entry.get()
+            if not username or not password:
+                error_label.config(text="Username and password are required.")
+                return
+            mode_code = 1 if mode.get() == "register" else 0
+            close_with((username, password, mode_code))
+
+        root.protocol("WM_DELETE_WINDOW", lambda: close_with(None))
+        mode.trace_add("write", update_mode)
+
+        toggle_frame = tk.Frame(root, pady=10, padx=24)
+        toggle_frame.pack(fill="x")
+        signin_btn = tk.Button(toggle_frame, text="Sign In", command=lambda: mode.set("signin"))
+        register_btn = tk.Button(toggle_frame, text="Register", command=lambda: mode.set("register"))
+        signin_btn.pack(side="left", expand=True, fill="x", padx=(0, 5))
+        register_btn.pack(side="right", expand=True, fill="x", padx=(5, 0))
+
+        form_frame = tk.Frame(root, padx=24)
+        form_frame.pack(fill="both", expand=True)
+
+        tk.Label(form_frame, text="Username", anchor="w").pack(fill="x")
+        username_entry = tk.Entry(form_frame)
+        username_entry.pack(fill="x", pady=(2, 8))
+
+        tk.Label(form_frame, text="Password", anchor="w").pack(fill="x")
+        password_entry = tk.Entry(form_frame, show="*")
+        password_entry.pack(fill="x", pady=(2, 12))
+
+        submit_btn = tk.Button(form_frame, text="Sign In", command=on_submit)
+        submit_btn.pack(fill="x")
+
+        error_label = tk.Label(form_frame, text="", fg="red")
+        error_label.pack(pady=(4, 0))
+
+        root.bind("<Return>", on_submit)
+        update_mode()
+        username_entry.focus_set()
+
+        root.mainloop()
+        return result
+
 
     def handle_message(self):
         if self.disconnect: return
