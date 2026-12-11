@@ -58,11 +58,13 @@ class Client:
                         user_name = input("Username: ")
                         password = input("Password: ")
                         self.protocol.send_register(user_name, password)
+                        self.stage = Client.IDLE
+                        break
                     if registering_or_logging_in == "2":
                         user_name = input("Username: ")
                         password = input("Password: ")
                         self.protocol.send_login(user_name, password)
-                        self.stage = Client.WAITING_TO_ASK
+                        self.stage = Client.IDLE
                         break
 
     def handle_message(self):
@@ -80,6 +82,12 @@ class Client:
             self.end = msg["end"]
             self.job_id = msg["job_id"]
             self.stage = Client.GOT_WORK
+
+        if msg["type"] == Protocol.REGISTERED:
+            self.stage = Client.REGISTERING_OR_LOGGING_IN
+
+        if msg["type"] == Protocol.LOGIN_OK:
+            self.stage = Client.WAITING_TO_ASK
 
         if msg["type"] == Protocol.STOP:
             self.protocol.close()

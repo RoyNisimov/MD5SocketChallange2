@@ -70,10 +70,11 @@ class Server:
             if message["type"] == Protocol.REGISTER:
                 if 3 <= len(message["username"]) <= 20 and len(message["password"]) >= 6:
                     with Database(self.db_path) as db:
-                        print(message["username"], type(message["username"]))
                         r = db.register(message["username"], message["password"])
                     if r is None:
                         protocol.send_error(Protocol.ERROR_REGISTRATION, msg="Registration failed")
+                    else:
+                        protocol.send_register_ok()
                 else:
                     protocol.send_error(Protocol.ERROR_REGISTRATION, msg="Registration failed")
 
@@ -86,6 +87,7 @@ class Server:
                     protocol.logged_in = True
                     protocol.user_id = r["user_id"]
                     protocol.is_admin = r["is_admin"]
+                    protocol.send_login_ok()
 
             if message["type"] == Protocol.REQUEST_WORK:
                 if not protocol.logged_in:

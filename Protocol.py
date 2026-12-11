@@ -11,7 +11,9 @@ class Protocol:
     STOP = "STOP"
     NO_MORE_WORK = "NO_MORE_WORK"
     REGISTER = "REGISTER"
+    REGISTERED = "REGISTERED"
     LOGIN = "LOGIN"
+    LOGIN_OK = "LOGIN_OK"
     ERROR_VERSION = "UNSUPPORTED_VERSION"
     ERROR_REGISTRATION = "ERROR_REGISTRATION"
     ERROR_BAD_LOGIN = "BAD_LOGIN"
@@ -95,6 +97,20 @@ class Protocol:
             "type": Protocol.REGISTER,
             "username": username,
             "password": passwd
+        }
+        self.send_message_dict(d)
+
+    def send_register_ok(self):
+        d = {
+            "version": self.version,
+            "type": Protocol.REGISTERED
+        }
+        self.send_message_dict(d)
+
+    def send_login_ok(self):
+        d = {
+            "version": self.version,
+            "type": Protocol.LOGIN_OK
         }
         self.send_message_dict(d)
 
